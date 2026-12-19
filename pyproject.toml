@@ -1,0 +1,34 @@
+[project]
+name = "privacy"
+version = "0.1.0"
+description = "Privacy helper for your PC: finds files holding personal or financial details, strips hidden metadata from photos, PDFs and Office files, reports which apps use your camera, microphone and location and what Windows shares, and checks passwords against known breaches. Local API + UI, run as a MyHub module."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.28.1",
+    "pillow>=11.0",
+    "pypdf>=5.0",
+    "uvicorn>=0.32",
+]
+
+[project.scripts]
+privacy-api = "privacy.api.serve:main"
+
+[build-system]
+requires = ["uv_build>=0.11.14,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["E501", "B008"]

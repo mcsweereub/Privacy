@@ -1,0 +1,22 @@
+{
+  "$comment": "Hub app manifest (contract v1). {token} is a fresh random session token; {origin} is the hub's own loopback origin.",
+  "manifestVersion": 1,
+  "id": "privacy",
+  "name": "Privacy",
+  "description": "Finds files holding personal or financial details, cleans hidden metadata from photos and documents, reports app permissions and Windows privacy settings, and checks passwords against known breaches.",
+  "icon": "lock",
+  "backend": {
+    "kind": "python-uv",
+    "project": ".",
+    "command": ["uv", "run", "privacy-api", "--port", "{port}"],
+    "env": { "HUB_TOKEN": "{token}", "HUB_ORIGIN": "{origin}" },
+    "health": "/health",
+    "startupTimeoutSeconds": 90
+  },
+  "ui": {
+    "iframe": { "path": "/#token={token}" }
+  },
+  "x-notifications": {
+    "path": "/api/notifications"
+  }
+}

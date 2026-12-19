@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Privacy</h1>
+    <nav id="tabs">
+      <button data-tab="files" class="on">Personal files</button>
+      <button data-tab="metadata">Clean metadata</button>
+      <button data-tab="permissions">Permissions</button>
+      <button data-tab="breach">Breach check</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+    <span id="busy" class="muted"></span>
+  </header>
+  <main id="main"><p class="muted">Loading…</p></main>
+  <div id="toast" hidden></div>
+</body>
+</html>
