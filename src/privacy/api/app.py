@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .. import APP_ID, breach, finder, metadata, permissions, settings
 from ..hubcontract import HubGuard, SecurityHeaders
 from ..store import Store
+from ..winutil import ps_quote
 
 MAX_UPLOAD = 100 * 1024 * 1024
 
@@ -182,7 +183,7 @@ def create_app(store: Store, *, token: str, origins: list[str] | None = None, do
     def recycle(fid: int) -> dict[str, Any]:
         f = _found(fid)
         script = ("Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile("
-                  + "'" + f["path"].replace("'", "''") + "', 'OnlyErrorDialogs', 'SendToRecycleBin')")
+                  + ps_quote(f["path"]) + ", 'OnlyErrorDialogs', 'SendToRecycleBin')")
         subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
                        timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if Path(f["path"]).exists():

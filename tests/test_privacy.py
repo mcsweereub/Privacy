@@ -1,4 +1,7 @@
+import base64
 import io
+import subprocess
+import sys
 import zipfile
 
 import httpx
@@ -9,6 +12,7 @@ from PIL import Image
 from privacy import breach, finder, metadata, permissions
 from privacy.api.app import create_app
 from privacy.store import Store
+from privacy.winutil import ps_quote
 
 TOKEN = "t" * 32
 
@@ -270,3 +274,33 @@ def test_notifications(client, store):
 def test_card_inside_hash_is_ignored():
     assert kinds("d41d8cd98f00b204e9800998ecf8427e 4242424242424242ab") == []
     assert kinds("a4242424242424242") == []
+
+
+# -- PowerShell quoting ---------------------------------------------------------------------------------
+
+QUOTES = ["'", "\u2018", "\u2019", "\u201a", "\u201b"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows PowerShell")
+@pytest.mark.parametrize("quote", QUOTES, ids=lambda q: f"U+{ord(q):04X}")
+def test_powershell_keeps_quoted_text_as_text(quote):
+    # A file name that would end the string early and run 'ran' if a quote style were missed.
+    name = f"a{quote}; 'ran'; {quote}b"
+    # Base64 keeps the console's code page from changing the curly quotes on the way back.
+    script = f"[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes({ps_quote(name)}))"
+    r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                       text=True, timeout=60, check=True)
+    assert base64.b64decode(r.stdout.strip()).decode("utf-8") == name
+
+
+def test_recycle_quotes_the_file_path(client, store, tmp_path, monkeypatch):
+    f = tmp_path / f"password {''.join(QUOTES)}.txt"
+    f.write_text("password = supersecret1")
+    finder.scan(store, [str(tmp_path)])
+    fid = next(x["id"] for x in store.found() if x["path"] == str(f))
+    calls = []
+    # PowerShell is never started here, so nothing is recycled.
+    monkeypatch.setattr(subprocess, "run", lambda args, **_kw: calls.append(args))
+    assert client.post(f"/api/files/{fid}/recycle").status_code == 409  # the file is still there
+    assert f"DeleteFile({ps_quote(str(f))}, " in calls[0][-1]
+    assert f.is_file()
