@@ -3,6 +3,7 @@ import io
 import subprocess
 import sys
 import zipfile
+from pathlib import Path
 
 import httpx
 import pytest
@@ -21,6 +22,20 @@ TOKEN = "t" * 32
 def store(tmp_path, monkeypatch):
     monkeypatch.setenv("PRIVACY_DATA_DIR", str(tmp_path / "data"))
     return Store(tmp_path / "p.sqlite3")
+
+
+@pytest.fixture
+def no_git_above_tmp(tmp_path, monkeypatch):
+    """Hides .git markers above tmp_path, so a test passes when the temp folder is inside a git repository.
+    A .git inside tmp_path is still seen."""
+    exists = Path.exists
+
+    def fake_exists(path, **kwargs):
+        if path.name == ".git" and path.parent in tmp_path.parents:
+            return False
+        return exists(path, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", fake_exists)
 
 
 # -- detectors ----------------------------------------------------------------------------------------
@@ -236,6 +251,7 @@ def test_metadata_clean_saves_to_downloads(client, tmp_path):
     assert client.post("/api/metadata/reveal", json={"path": "C:\\Windows\\notepad.exe"}).status_code == 404
 
 
+@pytest.mark.usefixtures("no_git_above_tmp")
 def test_file_actions(client, store, tmp_path):
     folder = tmp_path / "docs"
     folder.mkdir()
@@ -249,6 +265,7 @@ def test_file_actions(client, store, tmp_path):
     assert client.get("/api/files").json()["files"] == []
 
 
+@pytest.mark.usefixtures("no_git_above_tmp")
 def test_private_folder_must_be_local(client, tmp_path):
     repo = tmp_path / "repo"
     (repo / ".git").mkdir(parents=True)
